@@ -1,0 +1,11 @@
+// Signing.xcconfig — local-only signing config (not committed).
+//
+// To build:
+//   1. Copy this file to Config/Signing.xcconfig (same directory).
+//   2. Replace the empty value below with your Apple Developer Team ID.
+//      Find it at https://developer.apple.com/account → Membership.
+//
+// The real Signing.xcconfig is gitignored so your team ID never lands in
+// a commit by accident.
+
+DEVELOPMENT_TEAM =
