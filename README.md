@@ -1,8 +1,8 @@
 # LLM Calculator
 
-A native Apple-platform tool that tells you whether a GGUF model will fit on
-your Mac, iPhone, iPad, or Vision Pro — and how many concurrent requests you
-can serve at a given context window.
+A native Apple-platform utility that tells you whether a GGUF model will fit on
+your Mac, iPhone, iPad, or Vision Pro, and how much memory is left for
+KV-cache at a selected context window.
 
 Built with SwiftUI for iOS, macOS, and visionOS 26.1+.
 
@@ -17,6 +17,8 @@ Built with SwiftUI for iOS, macOS, and visionOS 26.1+.
 - **Reports compatibility** against the device you're running on, using
   `ProcessInfo.physicalMemory` and the OS-reported device class. No chip
   lookup tables, no hardcoded device catalog.
+- **Ranks model files by fit**, so you can quickly find the largest compatible
+  quantization for the current device.
 
 ## Build it yourself
 
@@ -48,10 +50,57 @@ CocoaPods, no Carthage. Just SwiftUI and Foundation.
 
 ## Architecture
 
-`Core/Services/CalculatorEngine.swift` is the pure-struct calculator.
-`Core/Services/GGUFHeaderReader.swift` parses GGUF v2/v3 headers without
-loading model weights. `Features/Dashboard/` is the unified single screen.
-`CLAUDE.md` has the full layout if you're poking around.
+The app is intentionally small and direct:
+
+- `Core/Services/CalculatorEngine.swift` is the pure-struct calculator.
+- `Core/Services/GGUFHeaderReader.swift` parses GGUF v2/v3 headers without
+  loading model weights.
+- `Data/Remote/HFAPIClient.swift` talks to the Hugging Face model API.
+- `Core/Services/ModelRepository.swift` owns the offline-first repo cache and
+  downloaded model merge.
+- `Features/Dashboard/` is the unified single-screen experience.
+
+See `CLAUDE.md` for the full project map and implementation notes.
+
+## How the calculation works
+
+LLM Calculator treats the GGUF file size as model memory. That is the memory
+needed to load the weights.
+
+KV-cache is handled in two ways:
+
+- **Downloaded GGUF files:** exact KV-cache is calculated from GGUF header
+  metadata.
+- **Browse-only Hugging Face results:** KV-cache is estimated as a conservative
+  fraction of file size and scaled linearly by context window.
+
+Compatibility uses the device's OS-reported physical memory, a platform reserve,
+and a small framework overhead. Results are intentionally simple:
+
+- Green: fits comfortably
+- Orange: tight, but should fit
+- Red: exceeds the device budget
+- Gray: file size is unknown
+
+## Privacy
+
+LLM Calculator does not require an account and does not include analytics or
+tracking code.
+
+The app makes network requests to Hugging Face to load GGUF repository metadata,
+search results, file lists, and model downloads. Search queries are sent to
+Hugging Face when you use search. Downloaded models, Hugging Face cache data,
+and the downloaded-model registry are stored locally in the app's Documents
+directory.
+
+## Limitations
+
+- Browse-only compatibility is an estimate until the GGUF header is available
+  from a downloaded file.
+- Device detection uses OS-reported device class and physical memory only. It
+  does not identify chip names or rely on hardware lookup tables.
+- The app checks memory fit, not runtime speed, prompt-processing throughput, or
+  model quality.
 
 ## Why I built this
 

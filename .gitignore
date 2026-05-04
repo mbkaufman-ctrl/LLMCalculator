@@ -16,3 +16,7 @@ Package.resolved
 
 # Local signing config (each contributor provides their own DEVELOPMENT_TEAM)
 Config/Signing.xcconfig
+
+# Local agent instructions
+AGENTS.md
+agents.md
